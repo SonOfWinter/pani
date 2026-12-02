@@ -13,7 +13,9 @@ async function addItem(page: Page, name: string, quantity = '', category?: strin
   await waitForSheet(form)
   await form.getByLabel('Nom', { exact: true }).fill(name)
   await form.getByLabel('Quantité (facultatif)').fill(quantity)
-  if (category) await form.getByRole('combobox').selectOption({ label: category })
+  const rayon = form.getByRole('combobox', { name: 'Rayon' })
+  await expect(rayon.getByRole('option', { name: 'Sans rayon' })).toHaveCount(1)
+  if (category) await rayon.selectOption({ label: category })
   await form.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(form).toBeHidden()
 }
@@ -168,6 +170,29 @@ test('saisit la quantité directement dans Liste et Courses hors ligne', async (
   await expect(output).toHaveText('450,5 g')
   await page.getByRole('button', { name: 'Liste', exact: true }).click()
   await expect(output).toHaveText('300 g')
+})
+
+test('cocher au toucher garde le défilement dans Courses et préserve le parcours clavier', async ({ page }) => {
+  await page.goto('/')
+  await addItem(page, 'Riz')
+  const item = page.getByRole('button', { name: 'Actions pour Riz' })
+  await item.press('Alt+ArrowRight')
+  await expect(item).toHaveAccessibleDescription('Dans Courses')
+  await page.getByRole('button', { name: 'Courses', exact: true }).click()
+
+  const checkbox = page.getByRole('checkbox', { name: 'Riz' })
+  await checkbox.focus()
+  const scrollBefore = await page.evaluate(() => window.scrollY)
+  await checkbox.tap()
+  const checked = page.locator('#checked-items')
+  await expect(checked).toHaveText('Articles pris (1)')
+  await expect(checked).not.toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(scrollBefore)
+
+  await page.getByRole('button', { name: 'Annuler la dernière action' }).press('Enter')
+  await expect(checkbox).not.toBeChecked()
+  await checkbox.press('Space')
+  await expect(checked).toBeFocused()
 })
 
 test('prépare les achats puis termine ses courses après une relance hors ligne', async ({ page, context }) => {

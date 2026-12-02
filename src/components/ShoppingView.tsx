@@ -22,7 +22,7 @@ function focusShoppingControl(id: string) {
 
 function ShoppingRow({ item, onToggle, onQuantity }: {
   item: ShoppingItem
-  onToggle: (item: ShoppingItem) => void
+  onToggle: (item: ShoppingItem, restoreFocus: boolean) => void
   onQuantity: (id: string, change: QuantityChange) => void
 }) {
   return (
@@ -34,7 +34,11 @@ function ShoppingRow({ item, onToggle, onQuantity }: {
             type="checkbox"
             className="absolute inset-0 size-5 opacity-0"
             checked={item.checkedAt !== null}
-            onChange={() => onToggle(item)}
+            onChange={(event) => {
+              const activation = event.nativeEvent
+              const fromPointer = activation instanceof MouseEvent && activation.detail > 0
+              onToggle(item, !fromPointer)
+            }}
           />
           <svg aria-hidden="true" className="shopping-check-effect" viewBox="0 0 24 24" fill="none">
             <path d="m5 12 4 4 10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -109,7 +113,7 @@ export function ShoppingView({ items, categories, recordUndo }: { items: Shoppin
     }
   }, [pending, checked.length])
 
-  async function toggle(item: ShoppingItem) {
+  async function toggle(item: ShoppingItem, restoreFocus: boolean) {
     if (checking.current.has(item.id)) return
     checking.current.add(item.id)
     const checkingItem = item.checkedAt === null
@@ -119,7 +123,7 @@ export function ShoppingView({ items, categories, recordUndo }: { items: Shoppin
     )
     const visible = pending.filter((entry) => !collapsedCategories.has(entry.categoryId))
     const next = visible[visible.findIndex((entry) => entry.id === item.id) + 1]
-    if (document.activeElement?.id === `purchase-${item.id}`) {
+    if (restoreFocus && document.activeElement?.id === `purchase-${item.id}`) {
       const destination = item.checkedAt
         ? `purchase-${item.id}`
         : next ? `purchase-${next.id}` : 'checked-items'
@@ -214,7 +218,7 @@ export function ShoppingView({ items, categories, recordUndo }: { items: Shoppin
                 return next
               })}>
               <ul className="divide-y divide-border">
-                {items.map((item) => <ShoppingRow key={item.id} item={item} onToggle={(value) => void toggle(value)} onQuantity={(id, change) => void adjustQuantity(id, change)} />)}
+                {items.map((item) => <ShoppingRow key={item.id} item={item} onToggle={(value, restoreFocus) => void toggle(value, restoreFocus)} onQuantity={(id, change) => void adjustQuantity(id, change)} />)}
               </ul>
             </CategoryDisclosure>
           </section>
@@ -226,7 +230,7 @@ export function ShoppingView({ items, categories, recordUndo }: { items: Shoppin
             Articles pris (<span ref={checkedCount} className="shopping-count">{checked.length}</span>)
           </summary>
           <ul className="mb-3 divide-y divide-muted">
-            {checked.map((item) => <ShoppingRow key={item.id} item={item} onToggle={(value) => void toggle(value)} onQuantity={(id, change) => void adjustQuantity(id, change)} />)}
+            {checked.map((item) => <ShoppingRow key={item.id} item={item} onToggle={(value, restoreFocus) => void toggle(value, restoreFocus)} onQuantity={(id, change) => void adjustQuantity(id, change)} />)}
           </ul>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => void resetChecks()}>Tout décocher</Button>

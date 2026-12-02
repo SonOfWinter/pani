@@ -51,9 +51,9 @@ export function ItemEditor({ item, categories, recordUndo, onClose, onSave }: {
           <input className="pani-input" placeholder="500 g" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
         </label>
         <label className="grid gap-1">
-          Catégorie
+          Rayon
           <select className="pani-input" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-            <option value="">Sans catégorie</option>
+            <option value="">Sans rayon</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select>
         </label>
